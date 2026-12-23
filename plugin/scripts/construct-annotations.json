@@ -410,6 +410,7 @@
 		"ConfigIssueOrigin": "which config file a bad value came from, merged overlay validation issue"
 	},
 	"engine": {
+		"ExternalSchema": "validate input against a trusted external JSON Schema using an Effect codec",
 		"Identity": "build the effected tool identity report, version distribution and resolved effect version for a front end",
 		"IdentityReport": "what the effected tool reports about itself, tool name, version, carrier distribution, effect version",
 		"BuildLockHolder": "who holds a package's build lock, pid, start time and package directory",
