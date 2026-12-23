@@ -54,3 +54,5 @@
 | `AtomicFileWriteError` | Class | `AtomicFile.write` failed: `operation` names the step, `path` the target as passed, and `cause` is the `PlatformError` the step failed with, unchanged. | which atomic write step failed, missing parent directory, permission refused, rename lost, confinement refusal |
 | `AtomicFileWriteStep` | TypeAlias | The step of `AtomicFile.write` a failure happened in, as `AtomicFileWriteError` names it. | |
 | `OpenFile` | Class | What an open `FileSystem.File` can say about itself beyond core's interface: its descriptor, and where the operating system says it is. | the descriptor of an open file, the real path of an open file, /proc/self/fd |
+| `StagedFile` | Class | Atomic publication in a trusted directory on filesystems with stable inode numbers. | publish a file or symlink by rename and reclaim interrupted local cache writes |
+| `StagingConflict` | Class | A staging entry changed identity or the filesystem cannot prove ownership. | detect replacement of a staged file before publishing |
