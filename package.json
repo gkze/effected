@@ -18,6 +18,17 @@
 		"url": "https://spencerbeg.gs"
 	},
 	"type": "module",
+	"exports": {
+		"./bun/runtime": "./packages/bun/src/runtime.ts",
+		"./bun/testing": "./packages/bun/src/testing.ts",
+		"./commands/Run": "./packages/commands/src/Run.ts",
+		"./commands/ScriptedSpawner": "./packages/commands/src/ScriptedSpawner.ts",
+		"./commands/node-sync": "./packages/commands/src/node-sync.ts",
+		"./engine/schema/ExternalSchema": "./packages/engine/src/schema/ExternalSchema.ts",
+		"./files/AtomicFile": "./packages/files/src/AtomicFile.ts",
+		"./files/StagedFile": "./packages/files/src/StagedFile.ts",
+		"./workspaces/DeclaredWorkspaces": "./packages/workspaces/src/DeclaredWorkspaces.ts"
+	},
 	"scripts": {
 		"benchmark": "tsx lib/scripts/benchmark.ts",
 		"build": "turbo run build --filter=!docs --log-order=grouped --log-prefix=none",
@@ -88,7 +99,11 @@
 			"onFail": "download"
 		},
 		"runtime": [
-			{ "name": "bun", "version": "1.5.0", "onFail": "ignore" },
+			{
+				"name": "bun",
+				"version": "1.5.0",
+				"onFail": "ignore"
+			},
 			{
 				"name": "node",
 				"version": "26.15.0",

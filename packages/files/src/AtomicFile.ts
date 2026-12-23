@@ -3580,7 +3580,10 @@ interface Refused {
 
 /** A read's refusal that `twiceIfReplaced` may answer with another attempt. It never leaves this module. */
 class Replaced<E> {
-	constructor(readonly error: E) {}
+	readonly error: E;
+	constructor(error: E) {
+		this.error = error;
+	}
 }
 
 /** Fails with a refusal, if there is one, marked `Replaced` when a read may try again. */
