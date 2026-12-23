@@ -7,6 +7,8 @@
 
 import { KeywordFamilies } from "@effected/schemastore";
 import { Ajv } from "ajv";
+import { Ajv2019 } from "ajv/dist/2019.js";
+import Draft04 from "ajv-draft-04";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import ajvFormats from "ajv-formats";
 import { Predicate } from "effect";
@@ -117,7 +119,7 @@ export const makeAjv = (document: unknown, strict: boolean): Ajv =>
 	configure(new Ajv({ strict, allErrors: true }), document);
 
 // The setup both classes share.
-function configure<A extends Ajv | Ajv2020>(ajv: A, document: unknown): A {
+function configure<A extends Ajv | Ajv2020 | Ajv2019 | Draft04.default>(ajv: A, document: unknown): A {
 	// Without the standard format vocabulary, strict mode rejects every
 	// document using `format` as an unknown format, so a consumer cannot say
 	// "this string is an ISO-8601 instant" — only a `pattern` fallback. An
@@ -133,4 +135,13 @@ function configure<A extends Ajv | Ajv2020>(ajv: A, document: unknown): A {
 		ajv.addKeyword({ keyword });
 	}
 	return ajv;
+}
+
+/** Additional input dialects for codecs only. The published document gate stays unchanged. */
+export function codecEngine(document: Record<string, unknown>) {
+	const draft = declaredDraft(document);
+	const options = { strict: false, allErrors: true };
+	if (draft === "http://json-schema.org/draft-04/schema") return configure(new Draft04.default(options), document);
+	if (draft === "https://json-schema.org/draft/2019-09/schema") return configure(new Ajv2019(options), document);
+	return makeInstanceAjv(document, false);
 }
