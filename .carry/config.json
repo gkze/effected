@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "upstream": {
+    "url": "https://github.com/spencerbeggs/effected.git",
+    "branch": "main"
+  },
+  "fork": {
+    "remote": "origin",
+    "branch": "gkze/patches"
+  },
+  "patches": [
+    {
+      "id": "commands",
+      "branch": "carry/patches/commands",
+      "description": "Foreground processes and pipeline fixtures"
+    },
+    {
+      "id": "files",
+      "branch": "carry/patches/files",
+      "description": "Staged files, links and cache cleanup"
+    },
+    {
+      "id": "workspaces",
+      "branch": "carry/patches/workspaces",
+      "description": "Declared workspace directories"
+    },
+    {
+      "id": "schema",
+      "branch": "carry/patches/schema",
+      "description": "External JSON Schema codecs"
+    },
+    {
+      "id": "bun",
+      "branch": "carry/patches/bun",
+      "description": "Bun runtime, tests and build parity",
+      "requires": [
+        "schema"
+      ]
+    }
+  ],
+  "verify": [
+    [
+      "pnpm",
+      "install",
+      "--frozen-lockfile"
+    ],
+    [
+      "bash",
+      "lib/scripts/check-bun.sh"
+    ]
+  ],
+  "strip": [
+    ".github/workflows"
+  ]
+}
