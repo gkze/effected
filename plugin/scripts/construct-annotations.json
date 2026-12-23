@@ -7,10 +7,15 @@
 		"AppTest": "hermetic app layer for tests over an in-memory filesystem, from the testing entrypoint"
 	},
 	"bun": {
+		"effect": "run an Effect in bun:test with scoped platform services",
+		"main": "run an Effect CLI command only at the Bun entry point",
+		"temporaryDirectory": "allocate a temporary test directory with automatic cleanup",
+		"writeFile": "write a nested text fixture with parent directories",
 		"BunExtension": "bun lockfile extension data, catalog, catalogs, overrides and trustedDependencies",
 		"BunLockDocument": "read a bun.lock as written, decode bun's native lockfile document, workspaces and package tuples"
 	},
 	"bundler": {
+		"ExeRequiresNode": "diagnose an executable build requested under Bun",
 		"ActionBuildOptions": "minify, source maps, externals, stub out ignored packages in action bundles",
 		"ActionBuildResult": "what validating, bundling and persisting an action produced",
 		"ActionBuilder": "build a github action end to end, validate, bundle, size check, persist",

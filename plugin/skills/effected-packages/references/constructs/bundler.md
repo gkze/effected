@@ -99,6 +99,7 @@
 | `ExeBuild` | TypeAlias | A minimal structural type for tsdown's build, looser than `TsdownBuild` because this path passes an object literal. | |
 | `ExeConfig` | Class | One single-executable (SEA) binary to compile. | configure a node single-executable sea binary to compile |
 | `ExeOptions` | Interface | One SEA binary to compile. | |
+| `ExeRequiresNode` | Class | Bun cannot run the Node SEA compiler. | diagnose an executable build requested under Bun |
 | `ExeRewrite` | Interface | Describes a SEA binary the bundler compiled for this package. When present, `transformManifest` rewrites every `exports`/`bin` value equal to `source` to the emitted binary path and adds it to `files` so it ships in the tarball. | |
 | `ExeSeaConfig` | Class | Single-executable `seaConfig` overrides, merged over the defaults. | override the sea config defaults for a binary |
 | `ExeSeaOptions` | Interface | SEA seaConfig overrides (subset; the rest are defaulted). | |

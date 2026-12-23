@@ -64,6 +64,7 @@ it("the root exports exactly the public surface", () => {
 		"EmittedFile",
 		"EntryOverride",
 		"ExeConfig",
+		"ExeRequiresNode",
 		"ExeSeaConfig",
 		"ExeTargetConfig",
 		"GroupSize",
