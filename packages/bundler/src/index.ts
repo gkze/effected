@@ -129,7 +129,7 @@ export type { PackageJsonEntriesOptions } from "./entries/package-json-entries.j
 export { packageJsonEntries } from "./entries/package-json-entries.js";
 export { BundleManifestEmitError, ConfigValidationError, MetaGenerationError } from "./errors.js";
 export type { ExeBuild, RunExeBuildOptions } from "./exe/build.js";
-export { runExeBuild } from "./exe/build.js";
+export { ExeRequiresNode, runExeBuild } from "./exe/build.js";
 export type {
 	ExeConfig as ExeOptions,
 	ExeSeaConfig as ExeSeaOptions,

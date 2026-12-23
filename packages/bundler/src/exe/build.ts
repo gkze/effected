@@ -3,6 +3,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Schema } from "effect";
 import type { Plugin } from "rolldown";
 import type { BuildCollector } from "../report/collector.js";
 import { buildMetricsPlugin } from "../report/metrics-plugin.js";
@@ -36,12 +37,22 @@ export interface RunExeBuildOptions {
 	readonly groupId?: string | undefined;
 }
 
+/** Bun cannot run the Node SEA compiler.
+ * @public
+ */
+export class ExeRequiresNode extends Schema.TaggedError<ExeRequiresNode>()("ExeRequiresNode", {}) {
+	override get message() {
+		return "Executable builds require Node. Run with Node or pass --no-exe.";
+	}
+}
+
 /**
  * Compile each SEA binary via tsdown's exe mode. One tsdown build per spec.
  *
  * @public
  */
 export async function runExeBuild(options: RunExeBuildOptions): Promise<void> {
+	if (process.versions.bun && options.specs.length > 0) throw new ExeRequiresNode({});
 	const build: ExeBuild = options.build ?? ((await import("tsdown")).build as unknown as ExeBuild);
 	for (const spec of options.specs) {
 		// tsdown emits the bundled JS the SEA is compiled from to its top-level `outDir` — a separate

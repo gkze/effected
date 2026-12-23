@@ -215,6 +215,9 @@ settings:
 
 catalogs:
   effected:
+    '@effect/platform-bun':
+      specifier: 4.2.1
+      version: 4.2.1
     '@effect/platform-node':
       specifier: 4.2.1
       version: 4.2.1
@@ -236,6 +239,9 @@ catalogs:
     '@tsdown/exe':
       specifier: ^0.23.11
       version: 0.23.11
+    '@types/bun':
+      specifier: ^1.4.5
+      version: 1.5.0
     '@types/node':
       specifier: ^26.6.12
       version: 26.6.12
@@ -446,12 +452,18 @@ importers:
         specifier: workspace:^
         version: link:../npm
     devDependencies:
+      '@effect/platform-bun':
+        specifier: catalog:effected
+        version: 4.2.1(effect@4.2.1)
       '@effect/vitest':
         specifier: catalog:effected
         version: 4.2.1(effect@4.2.1)(vitest@5.1.2)
       '@effected/semver':
         specifier: workspace:*
         version: link:../semver
+      '@types/bun':
+        specifier: catalog:effected
+        version: 1.5.0
       '@types/node':
         specifier: catalog:effected
         version: 26.6.12
@@ -1785,6 +1797,9 @@ importers:
       '@effected/workspaces':
         specifier: workspace:*
         version: link:../workspaces
+      '@types/bun':
+        specifier: catalog:effected
+        version: 1.5.0
       '@types/node':
         specifier: catalog:effected
         version: 26.6.12
@@ -2796,6 +2811,11 @@ packages:
   '@conventional-changelog/template@1.4.2':
     resolution: {integrity: sha512-yi7WlxTPq/SzXDCAKAo5IaaacwUh7qiWyosGKbnBrSUIs3gh/ygQ4kV1AQ7OoVDQBF9qmwGxpfvyEosws9abKQ==}
     engines: {node: '>=22'}
+
+  '@effect/platform-bun@4.2.1':
+    resolution: {integrity: sha512-Qlb5gRX487De7gpTTcBkpBhkLqbX2LLF9PXkXDXu1Ayz6FQ7pmWc6396aa/6tGbf1rcOl5ETlprzsGQXMOflMw==}
+    peerDependencies:
+      effect: ^4.2.1
 
   '@effect/platform-node-shared@4.2.1':
     resolution: {integrity: sha512-c2dtjIuXQZ9O5NfizsFnV5ecIDGx/AekcS8dMXT1WVAf+hreBypVyYnpWYjkKqCxaJUqBfFkByJWsm8yruzsMQ==}
@@ -7570,6 +7590,14 @@ snapshots:
       conventional-commits-parser: 7.1.6
 
   '@conventional-changelog/template@1.4.2': {}
+
+  '@effect/platform-bun@4.2.1(effect@4.2.1)':
+    dependencies:
+      '@effect/platform-node-shared': 4.2.1(effect@4.2.1)
+      effect: 4.2.1
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
 
   '@effect/platform-node-shared@4.2.1(effect@4.2.1)':
     dependencies:

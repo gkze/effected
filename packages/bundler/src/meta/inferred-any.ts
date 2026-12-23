@@ -18,6 +18,7 @@ import {
 	isTypeAssertion,
 	isVariableStatement,
 } from "typescript/ast";
+import { API } from "typescript/async";
 import { withParsedSource } from "../dts/parse.js";
 
 /**
@@ -66,40 +67,41 @@ const position = (sf: SourceFile, node: Node): { readonly line: number; readonly
  * @internal
  */
 export function anyTypedExports(source: string, fileName: string): ReadonlyArray<AnyTypedExport> {
-	return withParsedSource(fileName, source, (sf) => {
-		const found: AnyTypedExport[] = [];
-		const locals = new Map<string, { readonly line: number; readonly column: number }>();
-		const record = (name: string, node: Node, exported: boolean): void => {
-			const at = position(sf, node);
-			if (exported) found.push({ name, localName: name, ...at });
-			else if (!locals.has(name)) locals.set(name, at);
-		};
-		for (const stmt of sf.statements) {
-			if (isVariableStatement(stmt)) {
-				for (const decl of stmt.declarationList.declarations) {
-					if (isIdentifier(decl.name) && isAny(decl.type)) record(decl.name.text, decl.name, isExported(stmt));
-				}
-			} else if (isFunctionDeclaration(stmt) && stmt.name !== undefined && isAny(stmt.type)) {
-				if (!found.some((f) => f.localName === stmt.name?.text)) record(stmt.name.text, stmt.name, isExported(stmt));
+	return withParsedSource(fileName, source, typedExports);
+}
+function typedExports(sf: SourceFile): ReadonlyArray<AnyTypedExport> {
+	const found: AnyTypedExport[] = [];
+	const locals = new Map<string, { readonly line: number; readonly column: number }>();
+	const record = (name: string, node: Node, exported: boolean): void => {
+		const at = position(sf, node);
+		if (exported) found.push({ name, localName: name, ...at });
+		else if (!locals.has(name)) locals.set(name, at);
+	};
+	for (const stmt of sf.statements) {
+		if (isVariableStatement(stmt)) {
+			for (const decl of stmt.declarationList.declarations) {
+				if (isIdentifier(decl.name) && isAny(decl.type)) record(decl.name.text, decl.name, isExported(stmt));
 			}
+		} else if (isFunctionDeclaration(stmt) && stmt.name !== undefined && isAny(stmt.type)) {
+			if (!found.some((f) => f.localName === stmt.name?.text)) record(stmt.name.text, stmt.name, isExported(stmt));
 		}
-		for (const stmt of sf.statements) {
-			if (isExportDeclaration(stmt) && stmt.moduleSpecifier === undefined && !stmt.isTypeOnly) {
-				const clause = stmt.exportClause;
-				if (clause === undefined || !isNamedExports(clause)) continue;
-				for (const spec of clause.elements) {
-					if (spec.isTypeOnly) continue;
-					const localName = (spec.propertyName ?? spec.name).text;
-					const at = locals.get(localName);
-					if (at !== undefined) found.push({ name: spec.name.text, localName, ...at });
-				}
-			} else if (isExportAssignment(stmt) && !stmt.isExportEquals && isIdentifier(stmt.expression)) {
-				const at = locals.get(stmt.expression.text);
-				if (at !== undefined) found.push({ name: "default", localName: stmt.expression.text, ...at });
+	}
+	for (const stmt of sf.statements) {
+		if (isExportDeclaration(stmt) && stmt.moduleSpecifier === undefined && !stmt.isTypeOnly) {
+			const clause = stmt.exportClause;
+			if (clause === undefined || !isNamedExports(clause)) continue;
+			for (const spec of clause.elements) {
+				if (spec.isTypeOnly) continue;
+				const localName = (spec.propertyName ?? spec.name).text;
+				const at = locals.get(localName);
+				if (at !== undefined) found.push({ name: spec.name.text, localName, ...at });
 			}
+		} else if (isExportAssignment(stmt) && !stmt.isExportEquals && isIdentifier(stmt.expression)) {
+			const at = locals.get(stmt.expression.text);
+			if (at !== undefined) found.push({ name: "default", localName: stmt.expression.text, ...at });
 		}
-		return found;
-	});
+	}
+	return found;
 }
 
 /** An expression that is, past parentheses, an `as any` or `<any>` assertion. */
@@ -119,23 +121,24 @@ const assertsAny = (expression: Expression | undefined): boolean => {
  * @internal
  */
 export function sourceWritesAny(source: string, fileName: string, localName: string, exportedName: string): boolean {
-	return withParsedSource(fileName, source, (sf) => {
-		let declared = false;
-		for (const stmt of sf.statements) {
-			if (isVariableStatement(stmt)) {
-				for (const decl of stmt.declarationList.declarations) {
-					if (!isIdentifier(decl.name) || decl.name.text !== localName) continue;
-					declared = true;
-					if (isAny(decl.type) || (decl.type === undefined && assertsAny(decl.initializer))) return true;
-				}
-			} else if (isFunctionDeclaration(stmt) && stmt.name?.text === localName) {
+	return withParsedSource(fileName, source, (sf) => writesAny(sf, localName, exportedName));
+}
+function writesAny(sf: SourceFile, localName: string, exportedName: string): boolean {
+	let declared = false;
+	for (const stmt of sf.statements) {
+		if (isVariableStatement(stmt)) {
+			for (const decl of stmt.declarationList.declarations) {
+				if (!isIdentifier(decl.name) || decl.name.text !== localName) continue;
 				declared = true;
-				if (isAny(stmt.type)) return true;
+				if (isAny(decl.type) || (decl.type === undefined && assertsAny(decl.initializer))) return true;
 			}
+		} else if (isFunctionDeclaration(stmt) && stmt.name?.text === localName) {
+			declared = true;
+			if (isAny(stmt.type)) return true;
 		}
-		if (declared || exportedName !== "default") return false;
-		return sf.statements.some((stmt) => isExportAssignment(stmt) && assertsAny(stmt.expression));
-	});
+	}
+	if (declared || exportedName !== "default") return false;
+	return sf.statements.some((stmt) => isExportAssignment(stmt) && assertsAny(stmt.expression));
 }
 
 /** Every per-module declaration file, at any depth. */
@@ -192,12 +195,28 @@ export const findInferredAnyExports: (
 	const path = yield* Path.Path;
 	const root = path.resolve(declarationsDir);
 	if (!(yield* fs.exists(root))) return [];
+	// TypeScript's sync transport accesses Node-only pipe handles. Bun uses the
+	// async transport with one client per scan and a scoped tree per file.
+	const api = process.versions.bun
+		? yield* Effect.acquireRelease(
+				Effect.sync(() => new API()),
+				(client) => Effect.promise(() => client.close()),
+			)
+		: undefined;
+	const parse = <T>(file: string, text: string, use: (sf: SourceFile) => T) =>
+		api === undefined
+			? Effect.sync(() => withParsedSource(file, text, use))
+			: Effect.acquireUseRelease(
+					Effect.promise(() => api.createSourceFile(file, text)),
+					(tree) => Effect.sync(() => use(tree.sourceFile)),
+					(tree) => Effect.promise(() => tree.dispose()),
+				);
 	const files = yield* descend(DECLARATIONS, { cwd: root, prune: [], followSymlinks: true, onUnreadable: "skip" });
 	// Partitions that share a module each hold a declaration of it, and one source position is one finding.
 	const found = new Map<string, InferredAnyExport>();
 	for (const rel of [...files].sort()) {
 		const dtsPath = path.join(root, rel);
-		const exports = anyTypedExports(yield* fs.readFileString(dtsPath), dtsPath);
+		const exports = yield* parse(dtsPath, yield* fs.readFileString(dtsPath), typedExports);
 		if (exports.length === 0) continue;
 		const mapPath = `${dtsPath}.map`;
 		const map = (yield* fs.exists(mapPath))
@@ -221,7 +240,7 @@ export const findInferredAnyExports: (
 			if (
 				sourceFile !== undefined &&
 				sourceText !== undefined &&
-				sourceWritesAny(sourceText, sourceFile, entry.localName, entry.name)
+				(yield* parse(sourceFile, sourceText, (sf) => writesAny(sf, entry.localName, entry.name)))
 			) {
 				continue;
 			}
@@ -233,7 +252,7 @@ export const findInferredAnyExports: (
 		}
 	}
 	return [...found.values()];
-});
+}, Effect.scoped);
 
 /**
  * The diagnostic text for one export the declaration pass typed `any`.
