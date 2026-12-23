@@ -152,3 +152,4 @@ export {
 	localExecContextSync,
 	locateWorkspaceRootSync,
 } from "./WorkspacesSync.js";
+export { DeclaredWorkspaces } from "./DeclaredWorkspaces.js";
