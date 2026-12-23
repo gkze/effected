@@ -348,3 +348,38 @@ describe("ScriptedSpawner chunked and timed output", () => {
 		),
 	);
 });
+
+it.effect("feeds ordered pipeline stages and records options before effectful callbacks", () =>
+	Effect.gen(function* () {
+		const fake = ScriptedSpawner.make(
+			(name, _args, record) =>
+				Effect.sync(() => {
+					assert.strictEqual(fake.spawns.at(-1), record);
+					return { stdout: name === "a" ? ["  x", "\n"] : (record.stdin ?? "") };
+				}),
+			{ pipelines: true },
+		);
+		const pipe = ChildProcess.pipeTo(cmd("a"), ChildProcess.pipeTo(cmd("b"), cmd("c")));
+		assert.strictEqual(yield* Run.text(pipe, { trim: false }).pipe(Effect.provide(fake.layer)), "  x\n");
+		assert.deepStrictEqual(
+			fake.spawns.map((s) => s.stdin),
+			[undefined, "  x\n", "  x\n"],
+		);
+	}),
+);
+it.effect("keeps terminal descriptors attached and preserves checked failures", () =>
+	Effect.gen(function* () {
+		const fake = ScriptedSpawner.make(() => ({ exit: 2, stderr: "bad" }));
+		const error = yield* Run.terminal(["tool", "a"], { cwd: "/tmp" }).pipe(Effect.provide(fake.layer), Effect.flip);
+		assert.strictEqual(error.exitCode, 2);
+		assert.strictEqual(error.stderr, "bad");
+		assert.deepStrictEqual(fake.spawns[0]?.options, {
+			cwd: "/tmp",
+			extendEnv: true,
+			detached: false,
+			stdin: "inherit",
+			stdout: "inherit",
+			stderr: "inherit",
+		});
+	}),
+);
