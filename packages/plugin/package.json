@@ -53,6 +53,7 @@
 		"tsdown": "catalog:effected"
 	},
 	"devDependencies": {
+		"@types/bun": "catalog:effected",
 		"@effect/platform-node": "catalog:effected",
 		"@effect/tsgo": "catalog:effected",
 		"@effect/vitest": "catalog:effected",
@@ -67,6 +68,7 @@
 		"typescript": "catalog:effected"
 	},
 	"peerDependencies": {
+		"@types/bun": "catalog:effected:peers",
 		"@effect/tsgo": "catalog:effected:peers",
 		"@resvg/resvg-js": "^2.6.2",
 		"@types/node": "catalog:effected:peers",
@@ -75,6 +77,7 @@
 		"typescript": "7.1.0-beta || 7.1.1-rc || >=7.1.0 <8"
 	},
 	"peerDependenciesMeta": {
+		"@types/bun": { "optional": true },
 		"@resvg/resvg-js": {
 			"optional": true
 		},

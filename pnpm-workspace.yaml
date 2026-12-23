@@ -96,6 +96,7 @@ catalogs:
     "@microsoft/tsdoc-config": ~0.18.3
     "@rsbuild/core": ^2.3.10
     "@tsdown/exe": ^0.23.11
+    "@types/bun": ^1.4.5
     "@types/node": ^26.6.12
     "@types/react": ^19.3.4
     "@types/react-dom": ^19.3.0
@@ -203,6 +204,7 @@ catalogs:
     "@microsoft/tsdoc-config": ~0.18.3
     "@rsbuild/core": ^2.3.0
     "@tsdown/exe": ^0.23.0
+    "@types/bun": ^1.4.0
     "@types/node": ^26.6.0
     "@types/react": ^19.3.0
     "@types/react-dom": ^19.3.0
@@ -310,6 +312,7 @@ catalogs:
     "@microsoft/tsdoc-config": 0.18.3
     "@rsbuild/core": 2.3.10
     "@tsdown/exe": 0.23.11
+    "@types/bun": 1.4.5
     "@types/node": 26.6.12
     "@types/react": 19.3.4
     "@types/react-dom": 19.3.0
@@ -330,6 +333,8 @@ configDependencies:
   "@vitest-agent/pnpm-plugin-vitest-agent": 1.0.10
 loglevel: info
 minimumReleaseAgeExclude:
+  - "@types/bun"
+  - bun-types
   - "@effect/*"
   - "@effect/tsgo-*"
   - "@savvy-web/pnpm-plugin-silk"
@@ -396,6 +401,7 @@ permissions:
 publicHoistPattern:
   - "@effect/tsgo"
   - "@effected/plugin"
+  - "@types/bun"
   - "@types/node"
   - "@types/react"
   - "@types/react-dom"

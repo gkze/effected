@@ -1,0 +1,2 @@
+[package.build]
+externals = ["bun:test"]

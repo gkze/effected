@@ -7,3 +7,7 @@
 | --- | --- | --- | --- |
 | `BunExtension` | Class | Extension data specific to bun lockfiles, attached to `Lockfile.extension` when the format is `"bun"`. | bun lockfile extension data, catalog, catalogs, overrides and trustedDependencies |
 | `BunLockDocument` | Class | bun's text lockfile, `bun.lock`, as bun writes it on disk: JSONC with `lockfileVersion`, the `workspaces` map keyed by workspace path, the `packages` map of tuples keyed by install position, and the header fields (`catalog`, `catalogs`, `overrides`, `trustedDependencies`). | read a bun.lock as written, decode bun's native lockfile document, workspaces and package tuples |
+| `effect` | Function | Register a test with real Bun services. Await finalizers before reporting its result. | from `@effected/bun/testing` — run an Effect in bun:test with scoped platform services |
+| `main` | Function | Run a command only when the calling module is the program entry point. | from `@effected/bun/runtime` — run an Effect CLI command only at the Bun entry point |
+| `temporaryDirectory` | Variable | Create a canonical temporary directory removed when the caller's scope closes. | from `@effected/bun/testing` — allocate a temporary test directory with automatic cleanup |
+| `writeFile` | Function | Create parents and write a UTF-8 fixture. Returns its path. | from `@effected/bun/testing` — write a nested text fixture with parent directories |
