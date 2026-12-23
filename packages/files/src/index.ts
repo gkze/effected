@@ -74,3 +74,4 @@ export {
 	type AtomicFileWriteStep,
 } from "./AtomicFile.js";
 export { OpenFile } from "./OpenFile.js";
+export { StagedFile, StagingConflict } from "./StagedFile.js";
