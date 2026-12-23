@@ -242,3 +242,19 @@ It stages in the sibling `.<name>.staging` (same parent, so every `rename` stays
 ## License
 
 [MIT](LICENSE)
+
+### Staged publication in a trusted directory
+
+Use `AtomicFile.write(file, text, { links: "replace" })` for bytes or text.
+Use `AtomicFile.update` to compare expected text in the transform under the
+lock. It checks again before publication. Use `StagedFile.replace(file, write)`
+when an external producer must populate an existing sibling in place, or
+`StagedFile.symlink(file, target)` to publish a relative or dangling link.
+
+For a single-host cache, pass the local PID and conservative `isAlive` probe
+as the owner to `StagedFile.cache(file, text, owner)`. On restart call
+`StagedFile.reclaim(path, owner)` on each entry and skip reserved names
+when it returns true. Only a dead writer's hard-link marker with matching
+device and inode authorizes removal. Unproven entries survive. This requires
+stable inodes and hard links. Identity checks cannot close the race between
+the final check and rename or unlink in an attacker-controlled directory.
