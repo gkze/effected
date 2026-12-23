@@ -103,6 +103,8 @@ export interface SpawnRecord {
 	/** The full `ChildProcess.CommandOptions` as the spawner received them. */
 	readonly options: ChildProcess.CommandOptions;
 	/** Set when the handle's `unref` effect actually RAN (not merely was built). */
+	/** Decoded stdout of the preceding scripted stage. */
+	readonly stdin?: string;
 	readonly unrefed: boolean;
 	/**
 	 * The signals the handle's `kill` delivered to the running process, in call order (`SIGTERM` for a kill that
@@ -158,10 +160,9 @@ const processError = (
  * recorded when the effect RUNS, never when it is merely constructed — an
  * eager recorder reports calls that never happened.
  *
- * **Limitation:** only standard commands are scripted. A piped command
- * (`ChildProcess.pipeTo`) reaching the spawner dies with a clear message —
- * script each side separately, or run the pipeline e2e against a real
- * platform layer.
+ * Pipelines require `{ pipelines: true }`. Each stage completes before the
+ * next reads its buffered UTF-8 stdout as `record.stdin`. The final stage
+ * supplies the result. Use real processes for streaming or other descriptors.
  *
  * @example
  * ```ts
@@ -223,103 +224,125 @@ export class ScriptedSpawner {
 	 * exit is recorded: no signal reaches it. A caller that kills whatever
 	 * the state ignores the failure or reads `isRunning` first.
 	 */
-	static readonly make = (script: SpawnScript): ScriptedSpawner => {
+	static readonly make = (
+		script: (
+			command: string,
+			args: ReadonlyArray<string>,
+			record: SpawnRecord,
+		) => ScriptResult | Effect.Effect<ScriptResult, PlatformError.PlatformError>,
+		options?: { readonly pipelines?: boolean },
+	): ScriptedSpawner => {
 		const spawns: Array<SpawnRecord> = [];
+		const stage = (command: ChildProcess.StandardCommand, stdin?: string) =>
+			Effect.gen(function* () {
+				const kills: Array<ChildProcess.Signal> = [];
+				const record = {
+					command: command.command,
+					args: command.args,
+					cwd: command.options.cwd,
+					env: command.options.env,
+					extendEnv: command.options.extendEnv,
+					options: command.options,
+					unrefed: false,
+					kills,
+					...(stdin === undefined ? {} : { stdin }),
+				};
+				spawns.push(record);
+				const response = script(
+					command.command,
+					command.args.map((arg) => (Redacted.isRedacted(arg) ? String(arg) : arg)),
+					record,
+				);
+				const result = Effect.isEffect(response) ? yield* response : response;
+				if (result instanceof PlatformError.PlatformError) {
+					return yield* Effect.fail(result);
+				}
+				// A hanging process ends only when a kill it does not trap settles this.
+				const killed = Deferred.makeUnsafe<ChildProcessSpawner.ExitStatus>();
+				const running = (): boolean => result.hang === true && !Deferred.isDoneUnsafe(killed);
+				const outChunks = chunksOf(result.stdout);
+				const errChunks = chunksOf(result.stderr);
+				const stdout = bytes(outChunks);
+				const stderr = bytes(errChunks);
+				const exitStatus: Effect.Effect<ChildProcessSpawner.ExitStatus> =
+					result.hang === true
+						? Deferred.await(killed)
+						: Effect.succeed(
+								result.signal === undefined
+									? { _tag: "Exited", code: ChildProcessSpawner.ExitCode(result.exit ?? 0) }
+									: { _tag: "Signaled", signal: result.signal },
+							);
+				return ChildProcessSpawner.makeHandle({
+					pid: ChildProcessSpawner.ProcessId(4242),
+					// Core's backends derive the code from the status and fail it on a signal.
+					exitCode: Effect.flatMap(exitStatus, (status) =>
+						status._tag === "Exited"
+							? Effect.succeed(status.code)
+							: Effect.fail(
+									PlatformError.systemError({
+										_tag: "Unknown",
+										module: "ChildProcess",
+										method: "exitCode",
+										description: `Process interrupted due to receipt of signal: '${status.signal}'`,
+									}),
+								),
+					),
+					exitStatus,
+					isRunning: Effect.sync(running),
+					kill: (options) =>
+						Effect.suspend(() => {
+							// Core's Node backend fails a kill once the exit is recorded, and signals nothing.
+							if (!running())
+								return Effect.fail(
+									processError("Unknown", "kill", `kill ${command.command}: the process has already ended`),
+								);
+							const signal = options?.killSignal ?? "SIGTERM";
+							kills.push(signal);
+							if (signal === "SIGKILL" || !(result.trap ?? []).includes(signal)) {
+								Deferred.doneUnsafe(killed, Effect.succeed({ _tag: "Signaled", signal }));
+							}
+							return Effect.void;
+						}),
+					stdin: Sink.drain,
+					stdout,
+					stderr,
+					all:
+						outChunks.some(isDelayed) || errChunks.some(isDelayed)
+							? Stream.merge(stdout, stderr)
+							: Stream.concat(stdout, stderr),
+					getInputFd: () => Sink.drain,
+					getOutputFd: () => Stream.empty,
+					// `unref` yields a Reref effect; the record flips when unref RUNS.
+					unref: Effect.sync(() => {
+						record.unrefed = true;
+						return Effect.void;
+					}),
+				});
+			});
+		const run = (
+			command: ChildProcess.Command,
+			stdin?: string,
+		): Effect.Effect<ChildProcessSpawner.ChildProcessHandle, PlatformError.PlatformError> => {
+			if (ChildProcess.isStandardCommand(command)) return stage(command, stdin);
+			if (!options?.pipelines) {
+				return Effect.die(
+					new Error(
+						"ScriptedSpawner scripts standard commands only — a piped command (ChildProcess.pipeTo) reached the spawner. Script each side separately, or run the pipeline e2e against a real platform layer.",
+					),
+				);
+			}
+			if ((command.options.from ?? "stdout") !== "stdout" || (command.options.to ?? "stdin") !== "stdin")
+				return Effect.die(new Error("ScriptedSpawner only supports stdout to stdin"));
+			return Effect.gen(function* () {
+				const left = yield* run(command.left, stdin);
+				const input = yield* Stream.mkString(Stream.decodeText(left.stdout));
+				yield* left.exitCode;
+				return yield* run(command.right, input);
+			});
+		};
 		const layer = Layer.succeed(
 			ChildProcessSpawner.ChildProcessSpawner,
-			ChildProcessSpawner.make((command) => {
-				if (!ChildProcess.isStandardCommand(command)) {
-					return Effect.die(
-						new Error(
-							"ScriptedSpawner scripts standard commands only — a piped command (ChildProcess.pipeTo) reached the spawner. Script each side separately, or run the pipeline e2e against a real platform layer.",
-						),
-					);
-				}
-				return Effect.suspend(() => {
-					const kills: Array<ChildProcess.Signal> = [];
-					const record = {
-						command: command.command,
-						args: command.args,
-						cwd: command.options.cwd,
-						env: command.options.env,
-						extendEnv: command.options.extendEnv,
-						options: command.options,
-						unrefed: false,
-						kills,
-					};
-					spawns.push(record);
-					const result = script(
-						command.command,
-						command.args.map((arg) => (Redacted.isRedacted(arg) ? String(arg) : arg)),
-					);
-					if (result instanceof PlatformError.PlatformError) {
-						return Effect.fail(result);
-					}
-					// A hanging process ends only when a kill it does not trap settles this.
-					const killed = Deferred.makeUnsafe<ChildProcessSpawner.ExitStatus>();
-					const running = (): boolean => result.hang === true && !Deferred.isDoneUnsafe(killed);
-					const outChunks = chunksOf(result.stdout);
-					const errChunks = chunksOf(result.stderr);
-					const stdout = bytes(outChunks);
-					const stderr = bytes(errChunks);
-					const exitStatus: Effect.Effect<ChildProcessSpawner.ExitStatus> =
-						result.hang === true
-							? Deferred.await(killed)
-							: Effect.succeed(
-									result.signal === undefined
-										? { _tag: "Exited", code: ChildProcessSpawner.ExitCode(result.exit ?? 0) }
-										: { _tag: "Signaled", signal: result.signal },
-								);
-					return Effect.succeed(
-						ChildProcessSpawner.makeHandle({
-							pid: ChildProcessSpawner.ProcessId(4242),
-							// Core's backends derive the code from the status and fail it on a signal.
-							exitCode: Effect.flatMap(exitStatus, (status) =>
-								status._tag === "Exited"
-									? Effect.succeed(status.code)
-									: Effect.fail(
-											PlatformError.systemError({
-												_tag: "Unknown",
-												module: "ChildProcess",
-												method: "exitCode",
-												description: `Process interrupted due to receipt of signal: '${status.signal}'`,
-											}),
-										),
-							),
-							exitStatus,
-							isRunning: Effect.sync(running),
-							kill: (options) =>
-								Effect.suspend(() => {
-									// Core's Node backend fails a kill once the exit is recorded, and signals nothing.
-									if (!running())
-										return Effect.fail(
-											processError("Unknown", "kill", `kill ${command.command}: the process has already ended`),
-										);
-									const signal = options?.killSignal ?? "SIGTERM";
-									kills.push(signal);
-									if (signal === "SIGKILL" || !(result.trap ?? []).includes(signal)) {
-										Deferred.doneUnsafe(killed, Effect.succeed({ _tag: "Signaled", signal }));
-									}
-									return Effect.void;
-								}),
-							stdin: Sink.drain,
-							stdout,
-							stderr,
-							all:
-								outChunks.some(isDelayed) || errChunks.some(isDelayed)
-									? Stream.merge(stdout, stderr)
-									: Stream.concat(stdout, stderr),
-							getInputFd: () => Sink.drain,
-							getOutputFd: () => Stream.empty,
-							// `unref` yields a Reref effect; the record flips when unref RUNS.
-							unref: Effect.sync(() => {
-								record.unrefed = true;
-								return Effect.void;
-							}),
-						}),
-					);
-				});
-			}),
+			ChildProcessSpawner.make((command) => run(command)),
 		);
 		return new ScriptedSpawner(layer, spawns);
 	};

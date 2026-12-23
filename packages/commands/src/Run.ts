@@ -1018,6 +1018,24 @@ const streamed = (
 export class Run {
 	private constructor() {}
 
+	/** Run an interactive program on the caller's terminal, failing on nonzero exit. */
+	static readonly terminal = (
+		[program, ...args]: readonly [string, ...string[]],
+		options?: Pick<ChildProcess.CommandOptions, "cwd" | "env">,
+	) =>
+		Effect.asVoid(
+			Run.text(
+				ChildProcess.make(program, args, {
+					...options,
+					extendEnv: true,
+					detached: false,
+					stdin: "inherit",
+					stdout: "inherit",
+					stderr: "inherit",
+				}),
+			),
+		);
+
 	/**
 	 * Spawns `command`, collects stdout and stderr concurrently, and resolves
 	 * with the {@link CommandOutput} once the process exits.
@@ -1167,7 +1185,7 @@ export class Run {
 	);
 
 	/**
-	 * Runs `command` and resolves with trimmed stdout on a zero exit.
+	 * Runs `command` and resolves with trimmed stdout on a zero exit. Pass `trim: false` to preserve whitespace.
 	 *
 	 * @remarks
 	 * A non-zero exit is a typed failure here — {@link CommandFailedError} —
@@ -1182,13 +1200,16 @@ export class Run {
 	 */
 	static readonly text: (
 		command: ChildProcess.Command,
-		options?: RunOptions,
+		options?: RunOptions & { readonly trim?: boolean },
 	) => Effect.Effect<string, RunTextError, ChildProcessSpawner.ChildProcessSpawner> = unveiled(
-		Effect.fn("effected.commands.Run.text")(function* (command: ChildProcess.Command, options?: RunOptions) {
+		Effect.fn("effected.commands.Run.text")(function* (
+			command: ChildProcess.Command,
+			options?: RunOptions & { readonly trim?: boolean },
+		) {
 			yield* annotate(command);
 			const output = yield* collectClassified(command, options, undefined);
 			const checked = yield* requireZero(command, output, options);
-			return checked.stdout.trim();
+			return options?.trim === false ? checked.stdout : checked.stdout.trim();
 		}, veiled),
 	);
 

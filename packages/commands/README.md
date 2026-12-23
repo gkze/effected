@@ -94,3 +94,15 @@ Effect.runPromise(program.pipe(Effect.provide(AppLayer))).then(console.log);
 ## License
 
 [MIT](LICENSE)
+
+### Interactive commands and scripted pipes
+
+Use `Run.terminal(["tool", "arg"], { cwd, env })` for a checked foreground
+process with inherited descriptors and environment. For captured output use
+`Run.text(ChildProcess.make("tool", args, { stdin: "ignore", extendEnv: true }), { trim: false })`.
+A nonzero exit carries the captured stderr on the error.
+
+`ScriptedSpawner.make((name, args, record) => Effect.succeed({ stdout: record.stdin ?? "" }), { pipelines: true })`
+records before running each callback. Inspect `record.options` for the spawn
+settings. Pipes buffer UTF-8 between consecutive stages and report the final
+exit. They reject other descriptor mappings. The default still rejects pipes.
