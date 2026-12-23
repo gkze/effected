@@ -38,10 +38,11 @@ export const gunzip = async (
 	signal?: AbortSignal,
 ): Promise<Result.Result<Uint8Array, ArchiveFault>> => {
 	if (!isGzip(bytes)) return bytes.length > max ? Result.fail("oversize") : Result.succeed(bytes);
-	let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+	let cancel: (() => Promise<void>) | undefined;
 	try {
 		const source = new Blob([bytes as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream("gzip"));
-		reader = source.getReader();
+		const reader = source.getReader();
+		cancel = () => reader.cancel();
 		const chunks: Array<Uint8Array> = [];
 		let total = 0;
 		for (;;) {
@@ -63,7 +64,7 @@ export const gunzip = async (
 		}
 		return Result.succeed(out);
 	} catch {
-		await reader?.cancel().catch(() => undefined);
+		await cancel?.().catch(() => undefined);
 		return Result.fail("inflate");
 	}
 };
