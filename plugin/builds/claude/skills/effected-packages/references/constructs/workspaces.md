@@ -23,6 +23,7 @@
 | `ConfigDependencyHooksSubprocessOptions` | Interface | Options for `ConfigDependencyHooks.layerSubprocessWith`. | |
 | `ConfigDependencySpec` | Class | A pnpm `configDependencies` spec from `pnpm-workspace.yaml`: an exact `version` and, on the legacy inline form only, an SRI `integrity`. | parse a pnpm-workspace.yaml configDependencies version, split inline sri integrity, render bare form |
 | `CyclicDependencyError` | Class | Raised when the workspace dependency graph cannot be topologically ordered because it contains a cycle. | handle a circular workspace dependency, cannot topologically sort packages |
+| `DeclaredWorkspaces` | Class | Enumerate package.json workspace directories under a trusted root without following links. | list real workspace directories in package.json order without following links |
 | `DependencyDiff` | Interface | The result of comparing two `WorkspacePackage` dependency snapshots. | |
 | `DependencyGraph` | Class | The directed graph of dependencies **between workspace packages**. External npm dependencies are not nodes. | inter-package dependency graph, topological sort, parallel build levels, blast radius |
 | `Dependent` | Variable + TypeAlias | Who pulls one resolved instance into the graph. | who pulls one resolved copy of a package, importer path or dependent package name and version |

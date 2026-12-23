@@ -642,3 +642,9 @@ A name miss in the derived `getPackage` fails with the service's own typed `Pack
 ## License
 
 [MIT](LICENSE)
+
+Use `DeclaredWorkspaces.directories(root)` for repository-relative output
+paths from a package.json workspace array. A trailing star on any component
+matches a sorted list of real directories. Links and missing manifests are
+skipped, duplicates keep their first position and traversal is rejected.
+For full manager discovery and metadata use `WorkspaceDiscovery.listPackages`.
