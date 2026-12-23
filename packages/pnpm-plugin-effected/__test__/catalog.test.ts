@@ -278,6 +278,7 @@ const BUILD_CHAIN = [
 	"@microsoft/tsdoc-config",
 	"@rsbuild/core",
 	"@tsdown/exe",
+	"@types/bun",
 	"@types/node",
 	"@types/react",
 	"@types/react-dom",
@@ -603,6 +604,8 @@ describe("the effected tool", () => {
  */
 describe("settings that came with the build chain", () => {
 	const EXCLUDED = [
+		"@types/bun",
+		"bun-types",
 		"@effected/*",
 		"@microsoft/api-extractor-model",
 		"@oxc-project/*",
@@ -695,6 +698,7 @@ describe("settings that came with the build chain", () => {
 			"@effected/plugin",
 			"typescript",
 			"@effect/tsgo",
+			"@types/bun",
 			"@types/node",
 			"@types/react",
 			"@types/react-dom",

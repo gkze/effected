@@ -477,6 +477,10 @@ const plugin: ReturnType<typeof PnpmConfigPlugin> = PnpmConfigPlugin({
 					dependency: "^0.23.11",
 					peer: { value: "^0.23.0", strategy: "lock-minor" },
 				},
+				"@types/bun": {
+					dependency: "^1.4.5",
+					peer: { value: "^1.4.0", strategy: "lock-minor" },
+				},
 				"@types/node": {
 					dependency: "^26.6.12",
 					peer: { value: "^26.6.0", strategy: "lock-minor" },
@@ -582,6 +586,7 @@ const plugin: ReturnType<typeof PnpmConfigPlugin> = PnpmConfigPlugin({
 		"@effected/plugin",
 		"typescript",
 		"@effect/tsgo",
+		"@types/bun",
 		"@types/node",
 		"@types/react",
 		"@types/react-dom",
@@ -609,6 +614,8 @@ const plugin: ReturnType<typeof PnpmConfigPlugin> = PnpmConfigPlugin({
 	// other dependency. The cost is that a `pnpm:up` of the build chain waits out the window too.
 	// Lists union across plugins, so an entry silk also declares collapses to one.
 	minimumReleaseAgeExclude: [
+		"@types/bun",
+		"bun-types",
 		"effect",
 		"@effect/*",
 		"@effect/tsgo-*",

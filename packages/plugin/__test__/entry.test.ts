@@ -164,12 +164,13 @@ console.log(JSON.stringify([SchemastoreVersion.current, SchemastoreVersion.of(ho
 			// A consumer's types:check runs effect-tsgo, which the carrier brings as it brings the compiler.
 			"@effect/tsgo",
 			"@resvg/resvg-js",
+			"@types/bun",
 			"@types/node",
 			"effect",
 			"satori",
 			"typescript",
 		]);
-		for (const optional of ["@resvg/resvg-js", "effect", "satori"]) {
+		for (const optional of ["@resvg/resvg-js", "@types/bun", "effect", "satori"]) {
 			assert.isTrue(manifest.peerDependenciesMeta[optional]?.optional, optional);
 		}
 		// effect is a peer alone: as a dependency the carrier would install its own copy, and ./testing would run on that
