@@ -1783,6 +1783,7 @@
 		"UpwardAcceptCache": "memoize each ancestor's answer in a sync upward search, hot path"
 	},
 	"workspaces": {
+		"DeclaredWorkspaces": "list real workspace directories in package.json order without following links",
 		"CatalogSet": "pnpm catalog data, resolve a catalog: specifier to a version range",
 		"ChangeDetectionError": "handle git change detection setup failure, no repository or nothing to detect against",
 		"ChangeDetectionOptions": "configure the git diff range, base and head refs, include uncommitted working-tree changes",
