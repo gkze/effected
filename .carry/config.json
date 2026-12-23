@@ -36,6 +36,17 @@
       "requires": [
         "schema"
       ]
+    },
+    {
+      "id": "git-source",
+      "branch": "carry/patches/git-source",
+      "description": "Expose TypeScript sources to Git consumers",
+      "requires": [
+        "commands",
+        "files",
+        "workspaces",
+        "bun"
+      ]
     }
   ],
   "verify": [
