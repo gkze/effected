@@ -56,3 +56,4 @@ export {
 } from "./SchemaValidate.js";
 export { StepSummary } from "./StepSummary.js";
 export { VersionCheck, VersionMismatch, VersionMismatchError } from "./VersionCheck.js";
+export { ExternalSchema } from "./ExternalSchema.js";
