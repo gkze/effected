@@ -872,6 +872,8 @@
 		"FactGraphUsageError": "handle misuse of a fact graph, read outside a compute function, duplicate node name, source still in use, use after dispose"
 	},
 	"files": {
+		"StagedFile": "publish a file or symlink by rename and reclaim interrupted local cache writes",
+		"StagingConflict": "detect replacement of a staged file before publishing",
 		"AtomicDirectory": "replace a directory atomically, stage in a sibling then rename into place, write a file set without a half-written tree",
 		"OpenFile": "the descriptor of an open file, the real path of an open file, /proc/self/fd",
 		"AtomicDirectoryError": "handle an atomic directory write failure, validate clear stage write or promote step failed",
